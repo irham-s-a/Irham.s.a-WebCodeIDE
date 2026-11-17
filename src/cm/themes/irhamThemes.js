@@ -625,11 +625,10 @@ export function createIrhamTheme(config) {
 			},
 			".cm-activeLine": { backgroundColor: config.activeLine },
 			".cm-selectionMatch": { backgroundColor: config.selection },
-			"&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket":
-				{
-					backgroundColor: config.matchingBracket,
-					outline: "none",
-				},
+			"&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket": {
+				backgroundColor: config.matchingBracket,
+				outline: "none",
+			},
 			".cm-gutters": {
 				backgroundColor: config.background,
 				color: config.foreground,
@@ -711,7 +710,10 @@ export function createIrhamTheme(config) {
 		{ tag: t.emphasis, fontStyle: "italic" },
 		{ tag: t.link, textDecoration: "underline" },
 		{ tag: t.heading, fontWeight: "bold", color: config.heading },
-		{ tag: [t.atom, t.bool, t.special(t.variableName)], color: config.variable },
+		{
+			tag: [t.atom, t.bool, t.special(t.variableName)],
+			color: config.variable,
+		},
 		{ tag: t.invalid, color: config.invalid },
 		{ tag: t.strikethrough, textDecoration: "line-through" },
 	]);

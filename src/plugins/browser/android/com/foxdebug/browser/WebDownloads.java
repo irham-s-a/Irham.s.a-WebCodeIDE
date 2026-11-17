@@ -250,7 +250,9 @@ public class WebDownloads {
         if (!dir.exists() && !dir.mkdirs()) {
           throw new IOException("Tidak bisa membuat folder " + dir);
         }
-        s.temp = File.createTempFile("dl", ".part", dir);
+        // File.createTempFile mensyaratkan awalan minimal 3 karakter; "dl" (2
+        // karakter) melempar IllegalArgumentException saat dijalankan.
+        s.temp = File.createTempFile("webcode-dl-", ".part", dir);
         s.out = new FileOutputStream(s.temp);
         synchronized (sessions) {
           sessions.put(id, s);

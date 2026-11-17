@@ -6,11 +6,33 @@ import {
 } from "../src/cm/themes/irhamThemes";
 
 const REQUIRED = [
-	"name", "caption", "background", "foreground", "selection", "cursor",
-	"dropdownBackground", "dropdownBorder", "activeLine", "lineNumber",
-	"lineNumberActive", "matchingBracket", "keyword", "storage", "variable",
-	"parameter", "function", "memberProperty", "string", "constant", "type",
-	"class", "number", "comment", "heading", "invalid", "regexp",
+	"name",
+	"caption",
+	"background",
+	"foreground",
+	"selection",
+	"cursor",
+	"dropdownBackground",
+	"dropdownBorder",
+	"activeLine",
+	"lineNumber",
+	"lineNumberActive",
+	"matchingBracket",
+	"keyword",
+	"storage",
+	"variable",
+	"parameter",
+	"function",
+	"memberProperty",
+	"string",
+	"constant",
+	"type",
+	"class",
+	"number",
+	"comment",
+	"heading",
+	"invalid",
+	"regexp",
 ];
 
 describe("Irham.s.a WebCode IDE themes", () => {

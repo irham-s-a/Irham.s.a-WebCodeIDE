@@ -1,6 +1,7 @@
 package com.foxdebug.server;
 
 import java.io.IOException;
+import android.util.Log;
 import java.util.HashMap;
 import org.apache.cordova.*;
 import org.json.JSONArray;
@@ -70,6 +71,7 @@ public class Server extends CordovaPlugin {
       server = new NanoHTTPDWebserver(port, cordova.getContext());
       server.start();
       servers.put(port, server);
+      PreviewService.start(cordova.getContext());
       callbackContext.success("Server started on port " + port);
     } catch (Exception e) {
       callbackContext.sendPluginResult(
@@ -108,6 +110,7 @@ public class Server extends CordovaPlugin {
     }
     server.stop();
     servers.remove(port);
+    if (servers.isEmpty()) PreviewService.stop(cordova.getContext());
     callbackContext.sendPluginResult(new PluginResult(PluginResult.Status.OK));
   }
 
@@ -128,7 +131,10 @@ public class Server extends CordovaPlugin {
       );
       return;
     }
-    server.responses.put(args.getString(1), args.get(2));
+    // Jawaban terlambat (permintaan sudah habis waktu) diabaikan, bukan ditimbun.
+    if (!server.exchange.complete(args.getString(1), args.get(2))) {
+      Log.w("Server", "Jawaban terlambat diabaikan untuk " + args.getString(1));
+    }
     callbackContext.sendPluginResult(new PluginResult(PluginResult.Status.OK));
   }
 }

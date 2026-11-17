@@ -30,7 +30,13 @@ function createWelcomeContent() {
 		<div id="welcome-tab" className="welcome-page scroll">
 			<section className="wc-hero">
 				<div className="wc-hero-glow"></div>
-				<img className="wc-hero-logo" src={logoSrc} width="72" height="72" alt="" />
+				<img
+					className="wc-hero-logo"
+					src={logoSrc}
+					width="72"
+					height="72"
+					alt=""
+				/>
 				<h1>Irham.s.a WebCode IDE</h1>
 				<p className="wc-hero-tagline">Editor kode offline untuk Android</p>
 				<span className="wc-chip">

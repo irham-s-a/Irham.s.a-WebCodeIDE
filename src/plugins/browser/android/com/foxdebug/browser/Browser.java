@@ -88,6 +88,7 @@ public class Browser extends LinearLayout {
 
   ValueCallback<Uri[]> filePathCallback;
   public WebDownloads downloads;
+  final PageReport report = new PageReport();
   final int REQUEST_SELECT_FILE = 1;
 
   public Browser(Context context, Ui.Theme theme, Boolean onlyConsole) {
@@ -235,6 +236,7 @@ public class Browser extends LinearLayout {
     menu.addItem(Ui.Icons.REFRESH, "Clear Default");
     menu.setVisible("Set as Default", false);
     menu.setVisible("Clear Default", false);
+    menu.addItem(Ui.Icons.TUNE, "Page Load Report", false);
     menu.addItem(Ui.Icons.OPEN_IN_BROWSER, "Open in Browser");
     menu.addItem(Ui.Icons.EXIT, "Exit");
 
@@ -310,6 +312,14 @@ public class Browser extends LinearLayout {
                 .setCacheMode(
                   checked ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_DEFAULT
                 );
+              break;
+            case "Page Load Report":
+              menu.setChecked("Page Load Report", false);
+              WebDownloads.showErrorDialog(
+                context,
+                "Laporan muat halaman",
+                report.render()
+              );
               break;
             case "Open in Browser":
               Intent browserIntent = new Intent(
@@ -707,6 +717,19 @@ class BrowserChromeClient extends WebChromeClient {
   }
 
   @Override
+  public boolean onConsoleMessage(ConsoleMessage message) {
+    try {
+      browser.report.add(
+        "CONSOLE/" + message.messageLevel(),
+        message.message() + " (" + message.sourceId() + ":" + message.lineNumber() + ")"
+      );
+    } catch (Throwable ignored) {
+      // laporan hanya pelengkap
+    }
+    return super.onConsoleMessage(message);
+  }
+
+  @Override
   public void onReceivedIcon(WebView view, Bitmap icon) {
     super.onReceivedIcon(view, icon);
     browser.setFavicon(icon);
@@ -819,8 +842,10 @@ class BrowserWebViewClient extends WebViewClient {
   @Override
   public void onPageStarted(WebView view, String url, Bitmap icon) {
     super.onPageStarted(view, url, icon);
+    browser.report.reset(url);
     browser.setProgressBarVisible(true);
-    browser.downloads.injectHooks();
+    // v0.7.1: tidak menyuntik skrip saat halaman baru mulai dimuat (berlomba
+    // dengan skrip halaman). Pengait dipasang di onPageFinished.
   }
 
   @Override
@@ -901,6 +926,72 @@ class BrowserWebViewClient extends WebViewClient {
         }
       );
     }
+  }
+
+  @Override
+  public void onReceivedError(
+    WebView view,
+    android.webkit.WebResourceRequest request,
+    android.webkit.WebResourceError error
+  ) {
+    super.onReceivedError(view, request, error);
+    try {
+      browser.report.add(
+        request.isForMainFrame() ? "ERROR(halaman)" : "ERROR(aset)",
+        request.getUrl() +
+        " kode=" +
+        error.getErrorCode() +
+        " " +
+        error.getDescription()
+      );
+    } catch (Throwable ignored) {
+      // laporan hanya pelengkap
+    }
+  }
+
+  @Override
+  public void onReceivedHttpError(
+    WebView view,
+    android.webkit.WebResourceRequest request,
+    android.webkit.WebResourceResponse errorResponse
+  ) {
+    super.onReceivedHttpError(view, request, errorResponse);
+    try {
+      browser.report.add(
+        "HTTP " + errorResponse.getStatusCode(),
+        request.getUrl() + (request.isForMainFrame() ? " (halaman)" : " (aset)")
+      );
+    } catch (Throwable ignored) {
+      // laporan hanya pelengkap
+    }
+  }
+
+  /**
+   * Renderer preview mati. Tanpa penanganan ini seluruh proses app (termasuk editor)
+   * ikut mati karena berbagi proses; sekarang hanya preview yang ditutup.
+   */
+  @Override
+  public boolean onRenderProcessGone(
+    WebView view,
+    android.webkit.RenderProcessGoneDetail detail
+  ) {
+    try {
+      browser.report.add(
+        "RENDERER_GONE",
+        "didCrash=" + detail.didCrash() + " priority=" + detail.rendererPriorityAtExit()
+      );
+      Toast
+        .makeText(
+          browser.context,
+          "Preview ditutup: proses renderer mati",
+          Toast.LENGTH_LONG
+        )
+        .show();
+    } catch (Throwable ignored) {
+      // tetap tutup preview
+    }
+    browser.exit();
+    return true;
   }
 
   @Override

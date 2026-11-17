@@ -4,6 +4,9 @@ Fork pribadi **Irham.s.a WebCode IDE**. Daftar versi, dari yang terbaru:
 
 | Versi | Nama | Ringkasan | Dokumen |
 |---|---|---|---|
+| 0.7.3 | Preview Chrome | server: 404/ETag/Cache-Control diperbaiki, laporan server + laporan muat halaman, foreground service, renderer preview mati tidak membunuh app | `versions/v0.7.3.md` |
+| 0.7.2 | Pemulihan layar hitam + GitHub | plugin lifecycle (log siklus hidup, pulihkan renderer mati), workflow warisan Acode dinonaktifkan, `npm run ci:local` | `versions/v0.7.2.md` |
+| 0.7.1 | Server preview + download + CI | download tidak crash, server preview tak lagi menggantung, CI hijau | `versions/v0.7.1.md` |
 | 0.7.0 | Kembali ke atas + play melayang | header kembali ke atas, play melayang di kanan, drawer dari kiri dengan folder di atas, Beranda permanen, default editor 11px + bungkus baris | `versions/v0.7.0.md` |
 | 0.6.0 | Rel kanan + pembersihan native | top bar jadi rel vertikal kanan, drawer menempel, tab di atas, plugin native tak terpakai dibuang | `versions/v0.6.0.md` |
 | 0.5.1 | Perbaikan Beranda + tata letak | Beranda muncul lagi, warna aktif diperbaiki, rel ikon drawer di bawah, tab di bawah, header kapsul | `versions/v0.5.1.md` |

@@ -10,6 +10,10 @@ extend-exclude = [
     ".vscode",
     "fastlane",
     "hooks",
+    # Fork WebCode IDE: dokumentasi ditulis dalam bahasa Indonesia.
+    "docs",
+    "BACA-DULU*.txt",
+    "NOTICE-WEBCODE.md",
     "*.gradle",
     "plugins",
     "platforms",
@@ -60,3 +64,13 @@ sav = "sav"
 ist = "ist"
 Hel = "Hel"
 edn = "edn"
+
+# Fork WebCode IDE: kata bahasa Indonesia di komentar dan teks antarmuka.
+tema = "tema"
+simbol = "simbol"
+variabel = "variabel"
+atribut = "atribut"
+mis = "mis"
+paket = "paket"
+sistem = "sistem"
+populer = "populer"

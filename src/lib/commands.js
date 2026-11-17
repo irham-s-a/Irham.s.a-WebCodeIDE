@@ -16,7 +16,7 @@ import EditorFile from "./editorFile";
 import { loadFileBrowser } from "./lazyImports";
 import openFile from "./openFile";
 import openFolder from "./openFolder";
-import run from "./run";
+import run, { getPreviewReport } from "./run";
 import saveState from "./saveState";
 import appSettings from "./settings";
 import showFileInfo from "./showFileInfo";
@@ -35,6 +35,30 @@ function getTabCloseSelectionOptions() {
 			strings["close selected tabs warning"] ||
 			"Are you sure you want to close the selected tabs? You will lose the unsaved changes and this action cannot be reversed.",
 	};
+}
+
+/**
+ * Tampilkan teks diagnosis; OK menyalinnya ke clipboard.
+ * @param {string} title
+ * @param {string} text
+ */
+async function showTextReport(title, text) {
+	const escaped = text
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;");
+	const copy = await confirm(
+		`${title} (OK = salin)`,
+		`<pre style="white-space:pre-wrap;user-select:text;font-size:11px">${escaped}</pre>`,
+		true,
+	);
+	if (!copy) return;
+	if (cordova?.plugins?.clipboard) {
+		cordova.plugins.clipboard.copy(text);
+		toast("Laporan disalin");
+	} else {
+		toast("Clipboard tidak tersedia");
+	}
 }
 
 function resolveReferenceFile(referenceFile) {
@@ -609,6 +633,18 @@ export default {
 			/* webpackChunkName: "changeTheme" */ "palettes/changeTheme"
 		);
 		changeTheme("editor");
+	},
+	"preview-report"() {
+		const text = getPreviewReport();
+		showTextReport("Laporan server preview", text);
+	},
+	"lifecycle-log"() {
+		const plugin = window.webcodeLifecycle;
+		if (!plugin) {
+			toast("Plugin siklus hidup tidak tersedia di build ini");
+			return;
+		}
+		plugin.showLog().catch((error) => toast(String(error)));
 	},
 	"toggle-fullscreen"() {
 		app.classList.toggle("fullscreen-mode");

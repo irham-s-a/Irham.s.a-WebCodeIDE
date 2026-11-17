@@ -6,7 +6,6 @@ import {
 	oneDarkTheme,
 } from "@codemirror/theme-one-dark";
 import { tags as t } from "@lezer/highlight";
-import { createIrhamTheme, irhamThemeConfigs } from "./irhamThemes";
 import aura, { config as auraConfig } from "./aura";
 import ayuDark, { config as ayuDarkConfig } from "./ayuDark";
 import {
@@ -18,6 +17,7 @@ import dracula, { config as draculaConfig } from "./dracula";
 import githubDark, { config as githubDarkConfig } from "./githubDark";
 import githubLight, { config as githubLightConfig } from "./githubLight";
 import gruvboxDark, { config as gruvboxDarkConfig } from "./gruvboxDark";
+import { createIrhamTheme, irhamThemeConfigs } from "./irhamThemes";
 import materialPalenight, {
 	config as materialPalenightConfig,
 } from "./materialPalenight";

@@ -185,7 +185,6 @@ async function onDeviceReady() {
 		enumerable: false,
 	});
 
-
 	try {
 		window.ANDROID_SDK_INT = await new Promise((resolve, reject) =>
 			system.getAndroidVersion(resolve, reject),
@@ -335,7 +334,6 @@ async function onDeviceReady() {
 				void processPendingIntents().catch(intentHandler.onError);
 			}
 			applySettings.afterRender();
-
 		}, 500);
 	}
 }
@@ -510,7 +508,6 @@ async function loadApp() {
 		);
 		openWelcomeTab();
 	}
-
 
 	acode.setLoadingMessage("Loading folders...");
 	if (Array.isArray(folders)) {

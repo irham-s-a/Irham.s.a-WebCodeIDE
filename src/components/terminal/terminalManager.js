@@ -1226,7 +1226,8 @@ class TerminalManager {
 	convertProotPath(prootPath) {
 		if (!prootPath) return prootPath;
 
-		const packageName = window.BuildInfo?.packageName || "com.irham.s.a.web.code.ide";
+		const packageName =
+			window.BuildInfo?.packageName || "com.irham.s.a.web.code.ide";
 		const dataDir = `/data/user/0/${packageName}`;
 		const alpineRoot = `${dataDir}/files/alpine`;
 

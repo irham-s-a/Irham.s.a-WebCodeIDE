@@ -23,7 +23,10 @@ describe.skipIf(!canRun)("cordova hooks ordering", () => {
 		);
 		fs.mkdirSync(lib, { recursive: true });
 		fs.cpSync(framework, lib, { recursive: true });
-		fs.symlinkSync(path.join(root, "node_modules"), path.join(sim, "node_modules"));
+		fs.symlinkSync(
+			path.join(root, "node_modules"),
+			path.join(sim, "node_modules"),
+		);
 		fs.cpSync(path.join(root, "hooks"), path.join(sim, "hooks"), {
 			recursive: true,
 		});
@@ -41,11 +44,16 @@ describe.skipIf(!canRun)("cordova hooks ordering", () => {
 			timeout: 120000,
 		});
 
-		const impl = fs.readFileSync(path.join(lib, "CordovaWebViewImpl.java"), "utf8");
+		const impl = fs.readFileSync(
+			path.join(lib, "CordovaWebViewImpl.java"),
+			"utf8",
+		);
 		expect(impl).toContain("setFullscreenBackHandler");
 		expect(impl).toContain("setFullscreenOrientation");
 		expect(impl).toContain("setInputType");
-		expect(fs.existsSync(path.join(lib, "ImmersiveFullscreen.java"))).toBe(true);
+		expect(fs.existsSync(path.join(lib, "ImmersiveFullscreen.java"))).toBe(
+			true,
+		);
 		fs.rmSync(sim, { recursive: true, force: true });
 	}, 180000);
 });

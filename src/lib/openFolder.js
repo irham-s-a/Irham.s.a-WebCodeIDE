@@ -34,7 +34,8 @@ const isTerminalSafUri = (value = "") =>
 	isTermuxSafUri(value) || isAcodeTerminalPublicSafUri(value);
 
 const getTerminalPaths = () => {
-	const packageName = window.BuildInfo?.packageName || "com.irham.s.a.web.code.ide";
+	const packageName =
+		window.BuildInfo?.packageName || "com.irham.s.a.web.code.ide";
 	const dataDir = `/data/user/0/${packageName}`;
 	const alpineRoot = `${dataDir}/files/alpine`;
 	const publicDir = `${dataDir}/files/public`;

@@ -17,6 +17,17 @@
     <framework src="androidx.documentfile:documentfile:1.0.1" />
     <source-file src="src/android/com/foxdebug/server/Server.java" target-dir="src/com/foxdebug/server"/>
     <source-file src="src/android/com/foxdebug/server/NanoHTTPDWebserver.java" target-dir="src/com/foxdebug/server"/>
+    <source-file src="src/android/com/foxdebug/server/ResponseExchange.java" target-dir="src/com/foxdebug/server"/>
+    <source-file src="src/android/com/foxdebug/server/PreviewService.java" target-dir="src/com/foxdebug/server"/>
+    <config-file target="AndroidManifest.xml" parent="/manifest">
+      <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+      <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    </config-file>
+    <config-file target="AndroidManifest.xml" parent="./application">
+      <service android:name="com.foxdebug.server.PreviewService" android:exported="false" android:foregroundServiceType="specialUse">
+        <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Local web server that serves the project preview to the browser"/>
+      </service>
+    </config-file>
     <config-file target="config.xml" parent="/*">
       <feature name="Server">
         <param name="android-package" value="com.foxdebug.server.Server"/>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  id="cordova-plugin-webcode-lifecycle"
+  version="1.0.0">
+  <name>WebCode Lifecycle</name>
+  <description>Mencatat siklus hidup app, menangani matinya proses renderer WebView, dan memulihkan layar hitam.</description>
+  <license>MIT</license>
+
+  <js-module src="www/lifecycle.js" name="webcodeLifecycle">
+    <clobbers target="window.webcodeLifecycle" />
+  </js-module>
+
+  <platform name="android">
+    <config-file target="res/xml/config.xml" parent="/*">
+      <feature name="WebCodeLifecycle">
+        <param name="android-package" value="com.foxdebug.lifecycle.LifecyclePlugin"/>
+        <param name="onload" value="true"/>
+      </feature>
+    </config-file>
+
+    <source-file src="src/android/com/foxdebug/lifecycle/LifecyclePlugin.java" target-dir="src/com/foxdebug/lifecycle"/>
+    <source-file src="src/android/com/foxdebug/lifecycle/LifecycleLog.java" target-dir="src/com/foxdebug/lifecycle"/>
+  </platform>
+</plugin>

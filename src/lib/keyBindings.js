@@ -242,6 +242,20 @@ const APP_BINDING_CONFIG = [
 		readOnly: true,
 	},
 	{
+		name: "previewReport",
+		description: "Laporan server preview",
+		key: null,
+		action: "preview-report",
+		readOnly: true,
+	},
+	{
+		name: "lifecycleLog",
+		description: "Log siklus hidup",
+		key: null,
+		action: "lifecycle-log",
+		readOnly: true,
+	},
+	{
 		name: "toggleFullscreen",
 		description: "Toggle full screen mode",
 		key: "F11",

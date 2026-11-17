@@ -22,6 +22,82 @@ import appSettings from "./settings";
 /**@type {Server} */
 let webServer;
 
+// v0.7.2: hitung permintaan masuk vs terjawab supaya permintaan yang menggantung
+// terlihat (palet perintah: "Laporan server preview").
+const MAX_RECENT = 30;
+const previewStats = {
+	port: 0,
+	startedAt: 0,
+	incoming: 0,
+	answered: 0,
+	byStatus: {},
+	pending: new Map(),
+	recent: [],
+};
+
+function resetPreviewStats(port) {
+	previewStats.port = port;
+	previewStats.startedAt = Date.now();
+	previewStats.incoming = 0;
+	previewStats.answered = 0;
+	previewStats.byStatus = {};
+	previewStats.pending.clear();
+	previewStats.recent.length = 0;
+}
+
+function trackRequest(req) {
+	if (!req?.requestId) return;
+	previewStats.incoming++;
+	previewStats.pending.set(req.requestId, {
+		path: req.path,
+		method: req.method,
+		at: Date.now(),
+	});
+}
+
+function trackResponse(id, status) {
+	const entry = previewStats.pending.get(id);
+	previewStats.pending.delete(id);
+	previewStats.answered++;
+	previewStats.byStatus[status] = (previewStats.byStatus[status] || 0) + 1;
+	previewStats.recent.push({
+		path: entry?.path || "?",
+		status,
+		ms: entry ? Date.now() - entry.at : -1,
+	});
+	if (previewStats.recent.length > MAX_RECENT) previewStats.recent.shift();
+}
+
+/**
+ * Ringkasan server preview untuk diagnosis (dapat disalin).
+ * @returns {string}
+ */
+export function getPreviewReport() {
+	const s = previewStats;
+	if (!s.startedAt) return "Server preview belum pernah dijalankan.";
+	const now = Date.now();
+	const lines = [
+		`Server preview port ${s.port}, berjalan ${Math.round((now - s.startedAt) / 1000)} detik`,
+		`Permintaan masuk: ${s.incoming}, terjawab: ${s.answered}, belum terjawab: ${s.pending.size}`,
+		`Status: ${
+			Object.keys(s.byStatus)
+				.map((code) => `${code} x${s.byStatus[code]}`)
+				.join(", ") || "-"
+		}`,
+	];
+	if (s.pending.size) {
+		lines.push("", "Belum terjawab (umur, jalur):");
+		for (const { path, at } of s.pending.values()) {
+			lines.push(`  ${Math.round((now - at) / 1000)}s ${path}`);
+		}
+	}
+	if (s.recent.length) {
+		lines.push("", `${s.recent.length} jawaban terakhir (status, ms, jalur):`);
+		for (const r of s.recent) lines.push(`  ${r.status} ${r.ms}ms ${r.path}`);
+	}
+	return lines.join("\n");
+}
+
 // An open console may outlive the server instance that created it.
 const CONSOLE_THEME_STATE = "__acode_console_theme.json";
 
@@ -169,7 +245,11 @@ async function run(
 	}
 
 	function startServer() {
+		if (webServer && previewStats.startedAt) {
+			window.log?.("info", getPreviewReport());
+		}
 		webServer?.stop();
+		resetPreviewStats(port);
 		webServer = CreateServer(port, openBrowser, onError);
 		webServer.setOnRequestHandler(handleRequest);
 
@@ -189,8 +269,21 @@ async function run(
 	 * @param {string} req.requestId
 	 * @param {string} req.path
 	 */
+	// v0.7.1: setiap permintaan WAJIB dijawab. Error tidak lagi membiarkan
+	// browser menunggu selamanya (aset lain ikut macet).
 	function handleRequest(req) {
+		trackRequest(req);
+		try {
+			handleRequestUnsafe(req);
+		} catch (err) {
+			fail(req?.requestId, req?.path, err);
+		}
+	}
+
+	function handleRequestUnsafe(req) {
 		const reqId = req.requestId;
+		const guard = (promise) =>
+			Promise.resolve(promise).catch((err) => fail(reqId, req.path, err));
 		let reqPath = req.path.substring(1);
 
 		if (!reqPath || reqPath.endsWith("/")) {
@@ -210,12 +303,12 @@ async function run(
 				} else {
 					url = `${DATA_STORAGE}/eruda.js`;
 				}
-				sendFileContent(url, reqId, "application/javascript");
+				guard(sendFileContent(url, reqId, "application/javascript"));
 				break;
 
 			case CONSOLE_WORKER_SCRIPT:
 				url = `${ASSETS_DIRECTORY}/build/consoleWorker.js`;
-				sendFileContent(url, reqId, "application/javascript");
+				guard(sendFileContent(url, reqId, "application/javascript"));
 				break;
 
 			case CONSOLE_THEME_STYLE:
@@ -238,12 +331,12 @@ async function run(
 
 			case MARKDOWN_STYLE:
 				url = appSettings.value.markdownStyle;
-				if (url) sendFileContent(url, reqId, "text/css");
+				if (url) guard(sendFileContent(url, reqId, "text/css"));
 				else sendText("img {max-width: 100%;}", reqId, "text/css");
 				break;
 
 			default:
-				sendByExt();
+				guard(sendByExt());
 				break;
 		}
 
@@ -375,8 +468,11 @@ async function run(
 					} else if (url) {
 						if (reqPath === "favicon.ico") {
 							sendIco(ASSETS_DIRECTORY, reqId);
-						} else {
+						} else if (await fsOperation(url).exists()) {
 							sendFile(url, reqId);
+						} else {
+							// 404 jujur (mis. /.well-known/... yang diminta Chrome), bukan 500.
+							error(reqId);
 						}
 					} else {
 						error(reqId);
@@ -394,13 +490,38 @@ async function run(
 	}
 
 	/**
+	 * Satu-satunya jalan keluar jawaban: menghitung lalu meneruskan ke server.
+	 * @param {string} id
+	 * @param {object} data
+	 */
+	function respond(id, data) {
+		trackResponse(id, data?.status ?? 200);
+		webServer?.send(id, data);
+	}
+
+	/**
 	 * Sends 404 error
 	 * @param {string} id
 	 */
 	function error(id) {
-		webServer?.send(id, {
+		respond(id, {
 			status: 404,
 			body: "File not found!",
+		});
+	}
+
+	/**
+	 * Menjawab 500 berisi alasan dan mencatatnya, supaya kegagalan membaca satu
+	 * berkas tidak membuat browser menunggu tanpa akhir.
+	 */
+	function fail(id, subject, err) {
+		const reason = err?.message || String(err);
+		window.log?.("error", `Preview: gagal melayani ${subject}: ${reason}`);
+		if (!id) return;
+		respond(id, {
+			status: 500,
+			body: `WebCode IDE: gagal melayani ${subject}: ${reason}`,
+			headers: { "Content-Type": "text/plain; charset=utf-8" },
 		});
 	}
 
@@ -471,57 +592,64 @@ async function run(
 	 */
 	async function sendFile(path, id) {
 		if (isLoading) {
-			queue.push(() => {
-				sendFile(path, id);
-			});
+			queue.push(() => sendFile(path, id));
 			return;
 		}
 
 		isLoading = true;
-		const protocol = Url.getProtocol(path);
-		const ext = Url.extname(path);
-		const mimetype = mimeType.lookup(ext);
-		if (/s?ftp:/.test(protocol)) {
-			const cacheFile = Url.join(
-				CACHE_STORAGE,
-				protocol.slice(0, -1) + path.hashCode(),
-			);
-			const fs = fsOperation(path);
-			try {
-				await fs.readFile(); // Because reading the remote file will create cache file
+		const subject = path;
+		try {
+			const protocol = Url.getProtocol(path);
+			const ext = Url.extname(path);
+			const mimetype = mimeType.lookup(ext) || "application/octet-stream";
+			if (/s?ftp:/.test(protocol)) {
+				const cacheFile = Url.join(
+					CACHE_STORAGE,
+					protocol.slice(0, -1) + path.hashCode(),
+				);
+				await fsOperation(path).readFile(); // membaca berkas jauh membuat cache
 				path = cacheFile;
-			} catch (err) {
-				error(id);
-				isLoading = false;
-				return;
+			} else if (protocol === "content:") {
+				try {
+					path = await new Promise((resolve, reject) => {
+						sdcard.formatUri(path, resolve, reject);
+					});
+				} catch (_formatError) {
+					// Cadangan: salin lewat pembaca berkas bila formatUri gagal.
+					path = await copyToCache(path);
+				}
+			} else if (!/^file:/.test(protocol)) {
+				path = await copyToCache(path);
 			}
-		} else if (protocol === "content:") {
-			path = await new Promise((resolve, reject) => {
-				sdcard.formatUri(path, resolve, reject);
+
+			respond(id, {
+				status: 200,
+				path,
+				headers: {
+					"Content-Type": mimetype,
+				},
 			});
-		} else if (!/^file:/.test(protocol)) {
-			const fileContent = await fsOperation(path).readFile();
-			const tempFileName = path.hashCode();
-			const tempFile = Url.join(CACHE_STORAGE, tempFileName);
-			if (!(await fsOperation(tempFile).exists())) {
-				await fsOperation(CACHE_STORAGE).createFile(tempFileName, fileContent);
-			} else {
-				await fsOperation(tempFile).writeFile(fileContent);
-			}
-			path = tempFile;
+		} catch (err) {
+			fail(id, subject, err);
+		} finally {
+			// Selalu dilepas, walau error: dulu satu error membuat semua
+			// permintaan berikutnya antre selamanya.
+			isLoading = false;
+			const next = queue.shift(); // FIFO (dulu LIFO: permintaan lama kelaparan)
+			if (typeof next === "function") next();
 		}
+	}
 
-		webServer?.send(id, {
-			status: 200,
-			path,
-			headers: {
-				"Content-Type": mimetype,
-			},
-		});
-
-		isLoading = false;
-		const action = queue.splice(-1, 1)[0];
-		if (typeof action === "function") action();
+	async function copyToCache(path) {
+		const fileContent = await fsOperation(path).readFile();
+		const tempFileName = path.hashCode();
+		const tempFile = Url.join(CACHE_STORAGE, tempFileName);
+		if (!(await fsOperation(tempFile).exists())) {
+			await fsOperation(CACHE_STORAGE).createFile(tempFileName, fileContent);
+		} else {
+			await fsOperation(tempFile).writeFile(fileContent);
+		}
+		return tempFile;
 	}
 
 	/**
@@ -557,7 +685,7 @@ async function run(
 	 * @param {(txt: string) => string} processText
 	 */
 	function sendText(text, id, mimeType, processText) {
-		webServer?.send(id, {
+		respond(id, {
 			status: 200,
 			body: processText ? processText(text) : text,
 			headers: {

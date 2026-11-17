@@ -1,0 +1,11 @@
+{
+  "name": "cordova-plugin-webcode-lifecycle",
+  "version": "1.0.0",
+  "description": "Log siklus hidup dan pemulihan layar hitam untuk Irham.s.a WebCode IDE.",
+  "cordova": {
+    "id": "cordova-plugin-webcode-lifecycle",
+    "platforms": ["android"]
+  },
+  "keywords": ["ecosystem:cordova", "cordova-android", "lifecycle"],
+  "license": "MIT"
+}
